@@ -26,6 +26,10 @@ COLUNAS_NUMERICAS = [
 ]
 PREFIXOS_NUMERICOS = ("VAL_", "UTI_")
 
+# Grupos do SIGTAP (início de PROC_SOLIC) que ficam fora da população
+PROC_OBSTETRICO = ("0310", "0411", "030310")  # parto, cirurgia obstétrica, tratamento na gestação e puerpério
+PROC_DOACAO = ("0503", "0504")  # AIH aberta em nome de doador já falecido; não é uma internação
+
 
 def caminho_bruto(ano, mes):
     """Arquivo local de uma competência."""
@@ -77,8 +81,8 @@ def recortar_populacao(df, contar_obitos=False):
         "sem longa permanência (IDENT 5)": lambda d: d["IDENT"] != "5",
         "adultos (18+)": lambda d: d["IDADE_ANOS"] >= 18,
         "sem leito obstétrico (ESPEC 02)": lambda d: d["ESPEC"] != "02",
-        # AIH aberta em nome de doador já falecido, depois do óbito; não é uma internação.
-        "sem doação de órgãos (PROC_SOLIC 0503 e 0504)": lambda d: ~d["PROC_SOLIC"].str.startswith(("0503", "0504")),
+        "sem procedimento obstétrico (PROC_SOLIC)": lambda d: ~d["PROC_SOLIC"].str.startswith(PROC_OBSTETRICO),
+        "sem doação de órgãos (PROC_SOLIC)": lambda d: ~d["PROC_SOLIC"].str.startswith(PROC_DOACAO),
     }
 
     def contar(etapa, d):
