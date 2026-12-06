@@ -71,7 +71,8 @@ IML/
 ├── requirements.txt                  # Dependências Python do projeto
 └── notebooks/                        # Notebooks 100% autocontidos (local e Google Colab)
     ├── 01_consolidacao_e_split.ipynb # Consolidação SIH-SUS (TO), auditoria e split temporal selado
-    └── 02_eda_treino.ipynb           # EDA didática completa exclusivamente sobre o treino (2023–2024)
+    ├── 02_eda_treino.ipynb           # EDA didática completa exclusivamente sobre o treino (2023–2024)
+    └── 03_preparacao_e_baseline.ipynb # Preparação (5 etapas + ColumnTransformer) e Linha de Base (CV 5-fold)
 ```
 
 ---
@@ -97,7 +98,7 @@ pip install -r requirements.txt
 ### 4.3. Ordem de Execução dos Notebooks
 1. [`notebooks/01_consolidacao_e_split.ipynb`](./notebooks/01_consolidacao_e_split.ipynb) — carrega via PyArrow as 36 partições de `uf=TO` (2023–2025), converte tipos, filtra `MORTE == 1`, deriva `IDADE_ANOS` e `CAPITULO_CID10`, audita unicidade de `N_AIH` e aplica o split temporal selado (`Treino = 2023–2024` | `Teste = 2025`).
 2. [`notebooks/02_eda_treino.ipynb`](./notebooks/02_eda_treino.ipynb) — Análise Exploratória didática **exclusivamente sobre o treino (`2023–2024`)**, cobrindo os 10 pontos do checklist `ML 2026/2` (classificação manual, 5 linhas iniciais + 3 alertas, Anscombe, mecanismo de ausentes, classificação clínica de extremos, gráficos por tipo, Pearson vs. Spearman, 3 testes de confundidores, estudo de `"Outros"` e 5 hipóteses refutáveis).
-3. `notebooks/03_preparacao_e_baseline.ipynb` *(a criar)* — preparação de dados (`Pipeline`/`ColumnTransformer` na ordem da Aula 3) e linha de base (`DummyClassifier`).
+3. [`notebooks/03_preparacao_e_baseline.ipynb`](./notebooks/03_preparacao_e_baseline.ipynb) — preparação de dados justificada passo a passo (Ausentes → Extremos → Forma/Escala → Categóricas) encapsulada em `Pipeline`/`ColumnTransformer` (`preprocessador_linear` com `23` colunas `k - 1` vs. `preprocessador_arvores` com `27` colunas `k`), corte `< 1%` no alvo (`14` classes) e `MUNIC_MOV` (`min_frequency=0.01`), `MES_CMPT` cíclico (`sin`/`cos`), auditoria da matriz pronta e linha de base (`DummyClassifier`, `cv=5`).
 4. `notebooks/04_modelagem_validacao_cruzada.ipynb` *(a criar)* — comparação de Regressão Logística, Árvore de Decisão, Floresta Aleatória e Gradient Boosting/XGBoost/LightGBM com `cv=5` e `GridSearchCV`.
 5. `notebooks/05_avaliacao_final_teste.ipynb` *(a criar)* — avaliação final **única** no conjunto de teste selado (`2025`).
 
@@ -105,11 +106,13 @@ pip install -r requirements.txt
 
 ## 5. Resultados Principais
 
-`<!-- TODO: preencher apenas após a avaliação final única no conjunto de teste (2025), com tabela comparativa (média ± desvio padrão na CV e resultado final no teste) -->`
+> Resultados de validação cruzada (`StratifiedKFold`, `cv=5`) obtidos **exclusivamente sobre o treino (`2023–2024`, `14` classes)** — o conjunto de teste (`2025`) permanece selado até a Etapa 05.
 
-| Modelo | F1-Macro (CV) | F1-Weighted (CV) | Acurácia (CV) | Resultado Final no Teste (2025) |
-| :--- | :---: | :---: | :---: | :---: |
-| *A preencher* | — | — | — | — |
+| Modelo | F1-Macro (CV) | F1-Weighted (CV) | Balanced Acc. (CV) | Acurácia (CV) | Teste Selado (2025) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `DummyClassifier` (`most_frequent` — régua) | `0.0274 ± 0.0000` | `0.0908 ± 0.0001` | `0.0714 ± 0.0000` | `0.2369 ± 0.0001` | *Selado* |
+| `DummyClassifier` (`stratified` — referência) | `0.0707 ± 0.0033` | `0.1389 ± 0.0050` | `0.0705 ± 0.0032` | `0.1404 ± 0.0050` | *Selado* |
+| *Demais modelos (Etapa 04)* | — | — | — | — | *Selado* |
 
 ---
 
