@@ -30,6 +30,17 @@ PREFIXOS_NUMERICOS = ("VAL_", "UTI_")
 PROC_OBSTETRICO = ("0310", "0411", "030310")  # parto, cirurgia obstétrica, tratamento na gestação e puerpério
 PROC_DOACAO = ("0503", "0504")  # AIH aberta em nome de doador já falecido; não é uma internação
 
+# Primeiro código de cada capítulo da CID-10, em ordem alfabética
+CAPITULOS_CID = {
+    "A00": "I. Infecciosas e parasitárias", "C00": "II. Neoplasias", "D50": "III. Sangue e imunidade",
+    "E00": "IV. Endócrinas e nutricionais", "F00": "V. Transtornos mentais", "G00": "VI. Sistema nervoso",
+    "H00": "VII. Olho", "H60": "VIII. Ouvido", "I00": "IX. Circulatório", "J00": "X. Respiratório",
+    "K00": "XI. Digestivo", "L00": "XII. Pele", "M00": "XIII. Osteomuscular", "N00": "XIV. Geniturinário",
+    "O00": "XV. Gravidez e parto", "P00": "XVI. Perinatais", "Q00": "XVII. Malformações",
+    "R00": "XVIII. Sintomas e sinais", "S00": "XIX. Lesões e envenenamentos", "U00": "XXII. Códigos especiais",
+    "V00": "XX. Causas externas", "Z00": "XXI. Contatos com serviços",
+}
+
 
 def caminho_bruto(ano, mes):
     """Arquivo local de uma competência."""
@@ -58,6 +69,14 @@ def idade_em_anos(idade, cod_idade):
         ),
         index=idade.index,
     )
+
+
+def capitulo_cid(cid):
+    """Capítulo da CID-10 a partir do código (3 ou 4 caracteres)."""
+    inicios = np.array(list(CAPITULOS_CID))
+    nomes = np.array(list(CAPITULOS_CID.values()))
+    codigos = cid.str[:3].to_numpy(dtype=str)
+    return pd.Series(nomes[np.searchsorted(inicios, codigos, side="right") - 1], index=cid.index)
 
 
 def converter_tipos(df):
