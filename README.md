@@ -48,12 +48,13 @@ O nome do grupo (**IML — Instituto Machine Learning**) é uma brincadeira com 
 | 2025 | 12 | 108.816 | 3.821 | 3,51% | **Teste (selado)** |
 | **Total (2023–2025)** | **36** | **311.014** | **10.638** | **3,42%** | `64,08%` treino / `35,92%` teste |
 
-### Particularidades Já Auditadas na Etapa 01
-- **Tipos originais:** todos os campos no Parquet vêm como `string` (convertidos explicitamente para numérico após limpeza de espaços).
-- **Integridade:** `0` divergências entre `ANO_CMPT` e a partição anual; `10.638` óbitos correspondem a `10.638` `N_AIH` únicos (`0` duplicatas e `0` sobreposição treino/teste); `0` nulos em `DIAG_PRINC`.
-- **Descoberta crítica — `COD_IDADE` + `IDADE` → `IDADE_ANOS`:** no treino (`6.817` óbitos), **374 registros (`5,49%`)** não estavam expressos em anos simples — são `225` recém-nascidos em dias (`COD_IDADE = 2`), `90` lactentes em meses (`COD_IDADE = 3`) e `59` centenários de `100` a `115` anos (`COD_IDADE = 5`, codificados como `0`–`15` em `IDADE` bruta). Padronizar para `IDADE_ANOS` corrige esse viés silencioso.
-- **Ausentes disfarçados (Treino 2023–2024):** `RACA_COR` possui `6` códigos `"99"` (`0,088%`, convertidos para `NA`); `SEXO` apresentou `0` ausentes (`1` = Masculino, `3` = Feminino).
-- **Local e alvo (Treino 2023–2024):** `MUNIC_MOV` possui **26 municípios hospitalares distintos** no TO (`UF_ZI` representa o código do gestor da AIH, com 13 códigos distintos dominados por `170000`, e fica fora de `X`); foram observados **18 capítulos da CID-10** com proporções estáveis entre 2023 e 2024 (os 7 principais somam `86,48%`, liderados por **X - Aparelho respiratório** com `23,69%`, **IX - Aparelho circulatório** com `19,83%` e **II - Neoplasias** com `14,08%`; 5 capítulos ficam abaixo de `1%`, somando `2,39%`).
+### Particularidades Já Auditadas na Consolidação e na EDA do Treino (`2023–2024`)
+- **Tipos originais e integridade:** todos os campos no Parquet vêm como `string` (convertidos explicitamente para numérico); `0` divergências entre `ANO_CMPT` e a partição anual; `10.638` óbitos = `10.638` `N_AIH` únicos (`0` duplicatas e `0` sobreposição treino/teste); `0` nulos em `DIAG_PRINC`.
+- **Descoberta crítica — `COD_IDADE` + `IDADE` → `IDADE_ANOS`:** no treino (`6.817` óbitos), **374 registros (`5,49%`)** não estavam em anos simples (`225` recém-nascidos em dias, `90` lactentes em meses e `59` centenários `100–115` anos). Padronizar para `IDADE_ANOS` evita corromper a separação entre Cap. XVI (Perinatal) e idosos.
+- **Ausentes (`NA ≠ 0`):** `RACA_COR` possui apenas `6` códigos `"99"` (`0,088%`, convertidos para `NA`), **100% concentrados em jan–mai/2023** (mecanismo **MAR** — aleatório condicional à competência); `SEXO` tem `0` ausentes (`1` = Masculino, `3` = Feminino). Zeros de `DIAS_PERM` (`7,5%`) e `UTI_MES_TO` (`64,3%`) são medições clínicas reais.
+- **Extremos e regra de faturamento:** `IDADE_ANOS` (`skew = -1,05`), `DIAS_PERM` (`skew = +2,28`, máx. `131` dias) e `UTI_MES_TO` (`skew = +3,25`, máx. `100` dias) exigem Mediana/IQR; os `377` extremos inferiores de idade (`315` bebês `< 1` ano) representam outra população misturada (61,6% Cap. XVI) e **devem ser mantidos**. Os `928` casos (`13,61%`) com `UTI_MES_TO > DIAS_PERM` excedem em **100% exatamente `+1` dia** devido à regra de faturamento de diárias de UTI vs. diferença de datas.
+- **Local e alvo (Treino `2023–2024`):** `MUNIC_MOV` reúne **26 municípios** (os **9 polos com `≥ 1%`** concentram **`95,51%`** dos óbitos, liderados por Palmas `40,59%`, Araguaína `26,35%` e Gurupi `11,69%`); `CAPITULO_CID10` apresenta **18 capítulos** estáveis entre 2023 e 2024 (Top 7 = `86,48%`; os 5 capítulos `< 1%` somam `123` óbitos = `1,80%`).
+- **Dicionário de referência no repositório:** [`dicionario_variaveis_sih_rd.md`](./dicionario_variaveis_sih_rd.md) (22+3 colunas documentadas no `ML 2026/2`, códigos oficiais DATASUS/CID-10 e inventário completo das 113 colunas).
 
 ---
 
@@ -66,13 +67,12 @@ IML/
 ├── DIARIO.md                         # Diário de bordo cronológico (1 linha por sessão)
 ├── README.md                         # Visão geral, dados e instruções de execução
 ├── RELATORIO.md                      # Relatório técnico/científico consolidado (a redigir)
+├── dicionario_variaveis_sih_rd.md    # Dicionário das colunas SIH-SUS (ML 2026/2 + DATASUS + 113 cols)
 ├── requirements.txt                  # Dependências Python do projeto
 └── notebooks/                        # Notebooks 100% autocontidos (local e Google Colab)
     ├── 01_consolidacao_e_split.ipynb # Consolidação SIH-SUS (TO), auditoria e split temporal selado
-    └── ...                           # Demais etapas (02 a 05) a atualizar/criar para o SIH-SUS
+    └── 02_eda_treino.ipynb           # EDA didática completa exclusivamente sobre o treino (2023–2024)
 ```
-
-> *Nota de transição:* os CSVs e o dicionário da PRF foram removidos da `main` (preservados na branch `legado`); apenas a versão anterior de `notebooks/02_eda_treino.ipynb` aguarda atualização para o SIH-SUS na próxima etapa.
 
 ---
 
@@ -96,7 +96,7 @@ pip install -r requirements.txt
 
 ### 4.3. Ordem de Execução dos Notebooks
 1. [`notebooks/01_consolidacao_e_split.ipynb`](./notebooks/01_consolidacao_e_split.ipynb) — carrega via PyArrow as 36 partições de `uf=TO` (2023–2025), converte tipos, filtra `MORTE == 1`, deriva `IDADE_ANOS` e `CAPITULO_CID10`, audita unicidade de `N_AIH` e aplica o split temporal selado (`Treino = 2023–2024` | `Teste = 2025`).
-2. `notebooks/02_eda_treino.ipynb` *(a adaptar para SIH-SUS)* — Análise Exploratória didática **exclusivamente sobre o treino (`2023–2024`)**, incluindo critério de agrupamento de capítulos raros da CID-10 e municípios em `"Outros"`, teste de confundidores e hipóteses refutáveis.
+2. [`notebooks/02_eda_treino.ipynb`](./notebooks/02_eda_treino.ipynb) — Análise Exploratória didática **exclusivamente sobre o treino (`2023–2024`)**, cobrindo os 10 pontos do checklist `ML 2026/2` (classificação manual, 5 linhas iniciais + 3 alertas, Anscombe, mecanismo de ausentes, classificação clínica de extremos, gráficos por tipo, Pearson vs. Spearman, 3 testes de confundidores, estudo de `"Outros"` e 5 hipóteses refutáveis).
 3. `notebooks/03_preparacao_e_baseline.ipynb` *(a criar)* — preparação de dados (`Pipeline`/`ColumnTransformer` na ordem da Aula 3) e linha de base (`DummyClassifier`).
 4. `notebooks/04_modelagem_validacao_cruzada.ipynb` *(a criar)* — comparação de Regressão Logística, Árvore de Decisão, Floresta Aleatória e Gradient Boosting/XGBoost/LightGBM com `cv=5` e `GridSearchCV`.
 5. `notebooks/05_avaliacao_final_teste.ipynb` *(a criar)* — avaliação final **única** no conjunto de teste selado (`2025`).
@@ -124,6 +124,7 @@ pip install -r requirements.txt
 - [Diário de Bordo (`DIARIO.md`)](./DIARIO.md) — registro cronológico de decisões, experimentos e alterações.
 - [Relatório Técnico (`RELATORIO.md`)](./RELATORIO.md) — documento consolidado de resultados e análises.
 - [Regras do Repositório (`AGENTS.md`)](./AGENTS.md) — convenções metodológicas, de código e de notebooks.
+- [Dicionário SIH-SUS (`dicionario_variaveis_sih_rd.md`)](./dicionario_variaveis_sih_rd.md) — documentação das colunas, códigos DATASUS/CID-10 e inventário das 113 variáveis.
 
 ### Referências da Disciplina (`ML 2026/2`) e Dados
 - Dataset [`SidneyBissoli/sih-rd`](https://huggingface.co/datasets/SidneyBissoli/sih-rd) (DATASUS / SIH-SUS — AIH Reduzida, `healthbr-data`).
