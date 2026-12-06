@@ -1,0 +1,81 @@
+{
+  "data": "2026-12-06",
+  "modelo_final": "floresta",
+  "conjunto": "A",
+  "limiar": 0.07418475388550508,
+  "no_limiar_fora_do_fold": {
+    "recall": 0.8001,
+    "precisão": 0.1792,
+    "sinalizados": 0.2386
+  },
+  "modelos": {
+    "regressão logística": {
+      "classe": "LogisticRegression",
+      "preparo": "linear",
+      "hiperparametros": {
+        "max_iter": 5000,
+        "C": 1.0
+      },
+      "validacao_cruzada": {
+        "pr_auc": 0.2771,
+        "pr_auc_dp": 0.011,
+        "roc_auc": 0.8748,
+        "roc_auc_dp": 0.0031,
+        "brier": 0.0435
+      }
+    },
+    "árvore": {
+      "classe": "DecisionTreeClassifier",
+      "preparo": "arvore",
+      "hiperparametros": {
+        "max_depth": 8,
+        "min_samples_leaf": 100
+      },
+      "validacao_cruzada": {
+        "pr_auc": 0.2668,
+        "pr_auc_dp": 0.0096,
+        "roc_auc": 0.8666,
+        "roc_auc_dp": 0.0037,
+        "brier": 0.0437
+      }
+    },
+    "floresta": {
+      "classe": "RandomForestClassifier",
+      "preparo": "arvore",
+      "hiperparametros": {
+        "n_estimators": 300,
+        "max_depth": 8,
+        "max_features": 0.75,
+        "min_samples_leaf": 20
+      },
+      "validacao_cruzada": {
+        "pr_auc": 0.2904,
+        "pr_auc_dp": 0.0088,
+        "roc_auc": 0.8773,
+        "roc_auc_dp": 0.0031,
+        "brier": 0.0431
+      }
+    },
+    "boosting": {
+      "classe": "HistGradientBoostingClassifier",
+      "preparo": "boosting",
+      "hiperparametros": {
+        "max_iter": 1000,
+        "early_stopping": true,
+        "l2_regularization": 100,
+        "learning_rate": 0.07614125909890607,
+        "max_leaf_nodes": 15,
+        "min_samples_leaf": 100
+      },
+      "validacao_cruzada": {
+        "pr_auc": 0.2905,
+        "pr_auc_dp": 0.0093,
+        "roc_auc": 0.8784,
+        "roc_auc_dp": 0.0022,
+        "brier": 0.0431
+      }
+    }
+  },
+  "random_state": 42,
+  "scikit_learn": "1.9.1"
+}
