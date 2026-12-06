@@ -75,7 +75,8 @@ IML/
     ├── 03_preparacao_e_baseline.ipynb  # Preparação (5 etapas + ColumnTransformer) e Linha de Base (CV 5-fold)
     └── modelos/                        # Exploração didática por família de modelos (exclusivo no treino)
         ├── 01_modelos_lineares.ipynb   # Benchmark 5 lineares, GridSearchCV, ablação USOU_UTI e Odds Ratios
-        └── 02_arvore_decisao.ipynb     # CART: sobreajuste (max_depth), pré/pós-poda, regras e Gini vs. Permutação
+        ├── 02_arvore_decisao.ipynb     # CART: sobreajuste (max_depth), pré/pós-poda, regras e Gini vs. Permutação
+        └── 03_metodos_de_conjunto.ipynb # Random Forest (OOB) vs. Boosting (AdaBoost/GB/HistGB, shrinkage) e ranking final CV
 ```
 
 ---
@@ -104,8 +105,8 @@ pip install -r requirements.txt
 3. [`notebooks/03_preparacao_e_baseline.ipynb`](./notebooks/03_preparacao_e_baseline.ipynb) — preparação de dados justificada passo a passo (Ausentes → Extremos → Forma/Escala → Categóricas) encapsulada em `Pipeline`/`ColumnTransformer` (`preprocessador_linear` com `23` colunas `k - 1` vs. `preprocessador_arvores` com `27` colunas `k`), corte `< 1%` no alvo (`14` classes) e `MUNIC_MOV` (`min_frequency=0.01`), `MES_CMPT` cíclico (`sin`/`cos`), auditoria da matriz pronta e linha de base (`DummyClassifier`, `cv=5`).
 4. [`notebooks/modelos/01_modelos_lineares.ipynb`](./notebooks/modelos/01_modelos_lineares.ipynb) — comparativo teórico e empírico dos 5 modelos lineares do `ML 2026/2` (`LogisticRegression`, `LinearSVC`, `LDA`, `SGDClassifier`, `Perceptron`), `GridSearchCV` (`C`, `class_weight`), ablação `USOU_UTI`, Matriz de Confusão e interpretação via *Odds Ratios* (`cv=5`, `2025` selado).
 5. [`notebooks/modelos/02_arvore_decisao.ipynb`](./notebooks/modelos/02_arvore_decisao.ipynb) — Árvore de Decisão (CART) com `preprocessador_arvores` (`27` cols em unidades originais), diagnóstico de sobreajuste (`max_depth`), pré-poda (`GridSearchCV`) vs. pós-poda (`ccp_alpha`), Matriz de Confusão, regras legíveis para leigos e contraste Gini vs. Permutação (`cv=5`, `2025` selado).
-6. `notebooks/modelos/03_...` *(a criar)* — Floresta Aleatória (*Random Forest*) e Gradient Boosting (`cv=5` e `GridSearchCV`).
-7. `notebooks/05_avaliacao_final_teste.ipynb` *(a criar)* — avaliação final **única** no conjunto de teste selado (`2025`).
+6. [`notebooks/modelos/03_metodos_de_conjunto.ipynb`](./notebooks/modelos/03_metodos_de_conjunto.ipynb) — comparativo entre **Floresta Aleatória** (curva `OOB` + `GridSearchCV`) e **Boosting** (`AdaBoost`, `GradientBoosting` clássico, curva de *shrinkage* `learning_rate × max_iter` e `HistGradientBoosting` com `GridSearchCV`), ranking consolidado das 4 famílias em `cv=5`, análise de erros, Gini vs. Permutação e congelamento do campeão (`2025` selado).
+7. `notebooks/05_avaliacao_final_teste.ipynb` *(próximo)* — avaliação final **única** no conjunto de teste selado (`2025`).
 
 ---
 
@@ -123,9 +124,12 @@ pip install -r requirements.txt
 | `LinearSVC` (`C=10, cw="balanced"`) | `0.1779 ± 0.0096` | `0.2332 ± 0.0113` | `0.2375 ± 0.0131` | `0.2464 ± 0.0128` | *Selado* |
 | `LogisticRegression` (`C=1.0, cw=None, +USOU_UTI`) | `0.1634 ± 0.0058` | `0.2784 ± 0.0048` | `0.1999 ± 0.0030` | **`0.3477 ± 0.0049`** | *Selado* |
 | `LogisticRegression` (`C=1.0, cw="balanced", +USOU_UTI`) | `0.1850 ± 0.0169` | `0.2051 ± 0.0130` | **`0.2526 ± 0.0230`** | `0.2046 ± 0.0155` | *Selado* |
-| **`DecisionTreeClassifier` (Pré-poda: `gini, d=8, leaf=15, cw=None`)** | `0.2026 ± 0.0075` | **`0.2905 ± 0.0098`** | `0.2207 ± 0.0055` | `0.3459 ± 0.0078` | *Selado* |
-| **`DecisionTreeClassifier` (Pós-poda: `gini, ccp_alpha=0.00027`)** | **`0.2075 ± 0.0051`** | `0.2753` | — | `0.2928` | *Selado* |
-| *Floresta Aleatória / Gradient Boosting (próximos)* | — | — | — | — | *Selado* |
+| `DecisionTreeClassifier` (Pré-poda: `gini, d=8, leaf=15, cw=None`) | `0.2026 ± 0.0075` | `0.2905 ± 0.0098` | `0.2207 ± 0.0055` | `0.3459 ± 0.0078` | *Selado* |
+| `DecisionTreeClassifier` (Pós-poda: `gini, ccp_alpha=0.00027`) | `0.2075 ± 0.0051` | `0.2753` | — | `0.2928` | *Selado* |
+| `RandomForestClassifier` (`d=None, leaf=5, feat=0.5, cw=None`) | `0.2072 ± 0.0055` | `0.3048 ± 0.0094` | `0.2189 ± 0.0062` | `0.3573 ± 0.0106` | *Selado* |
+| `RandomForestClassifier` (`d=14, leaf=5, feat=sqrt, cw="balanced"`) | `0.2064 ± 0.0064` | `0.2191 ± 0.0099` | **`0.2582 ± 0.0047`** | `0.2165 ± 0.0074` | *Selado* |
+| `GradientBoostingClassifier` (`d=3, n=40, sub=0.8`) | `0.2088 ± 0.0081` | `0.3040 ± 0.0145` | `0.2242 ± 0.0069` | **`0.3610 ± 0.0157`** | *Selado* |
+| **`HistGradientBoostingClassifier` (`lr=0.08, d=5, l2=0, cw=None` — Campeão CV)** | **`0.2178 ± 0.0054`** | **`0.3054 ± 0.0094`** | `0.2254 ± 0.0037` | `0.3510 ± 0.0112` | *Selado* |
 
 ---
 
