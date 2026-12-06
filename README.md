@@ -69,10 +69,12 @@ IML/
 ├── RELATORIO.md                      # Relatório técnico/científico consolidado (a redigir)
 ├── dicionario_variaveis_sih_rd.md    # Dicionário das colunas SIH-SUS (ML 2026/2 + DATASUS + 113 cols)
 ├── requirements.txt                  # Dependências Python do projeto
-└── notebooks/                        # Notebooks 100% autocontidos (local e Google Colab)
-    ├── 01_consolidacao_e_split.ipynb # Consolidação SIH-SUS (TO), auditoria e split temporal selado
-    ├── 02_eda_treino.ipynb           # EDA didática completa exclusivamente sobre o treino (2023–2024)
-    └── 03_preparacao_e_baseline.ipynb # Preparação (5 etapas + ColumnTransformer) e Linha de Base (CV 5-fold)
+└── notebooks/                          # Notebooks 100% autocontidos (local e Google Colab)
+    ├── 01_consolidacao_e_split.ipynb   # Consolidação SIH-SUS (TO), auditoria e split temporal selado
+    ├── 02_eda_treino.ipynb             # EDA didática completa exclusivamente sobre o treino (2023–2024)
+    ├── 03_preparacao_e_baseline.ipynb  # Preparação (5 etapas + ColumnTransformer) e Linha de Base (CV 5-fold)
+    └── modelos/                        # Exploração didática por família de modelos (exclusivo no treino)
+        └── 01_modelos_lineares.ipynb   # Benchmark 5 lineares, GridSearchCV, ablação USOU_UTI e Odds Ratios
 ```
 
 ---
@@ -99,8 +101,9 @@ pip install -r requirements.txt
 1. [`notebooks/01_consolidacao_e_split.ipynb`](./notebooks/01_consolidacao_e_split.ipynb) — carrega via PyArrow as 36 partições de `uf=TO` (2023–2025), converte tipos, filtra `MORTE == 1`, deriva `IDADE_ANOS` e `CAPITULO_CID10`, audita unicidade de `N_AIH` e aplica o split temporal selado (`Treino = 2023–2024` | `Teste = 2025`).
 2. [`notebooks/02_eda_treino.ipynb`](./notebooks/02_eda_treino.ipynb) — Análise Exploratória didática **exclusivamente sobre o treino (`2023–2024`)**, cobrindo os 10 pontos do checklist `ML 2026/2` (classificação manual, 5 linhas iniciais + 3 alertas, Anscombe, mecanismo de ausentes, classificação clínica de extremos, gráficos por tipo, Pearson vs. Spearman, 3 testes de confundidores, estudo de `"Outros"` e 5 hipóteses refutáveis).
 3. [`notebooks/03_preparacao_e_baseline.ipynb`](./notebooks/03_preparacao_e_baseline.ipynb) — preparação de dados justificada passo a passo (Ausentes → Extremos → Forma/Escala → Categóricas) encapsulada em `Pipeline`/`ColumnTransformer` (`preprocessador_linear` com `23` colunas `k - 1` vs. `preprocessador_arvores` com `27` colunas `k`), corte `< 1%` no alvo (`14` classes) e `MUNIC_MOV` (`min_frequency=0.01`), `MES_CMPT` cíclico (`sin`/`cos`), auditoria da matriz pronta e linha de base (`DummyClassifier`, `cv=5`).
-4. `notebooks/04_modelagem_validacao_cruzada.ipynb` *(a criar)* — comparação de Regressão Logística, Árvore de Decisão, Floresta Aleatória e Gradient Boosting/XGBoost/LightGBM com `cv=5` e `GridSearchCV`.
-5. `notebooks/05_avaliacao_final_teste.ipynb` *(a criar)* — avaliação final **única** no conjunto de teste selado (`2025`).
+4. [`notebooks/modelos/01_modelos_lineares.ipynb`](./notebooks/modelos/01_modelos_lineares.ipynb) — comparativo teórico e empírico dos 5 modelos lineares do `ML 2026/2` (`LogisticRegression`, `LinearSVC`, `LDA`, `SGDClassifier`, `Perceptron`), `GridSearchCV` (`C`, `class_weight`), ablação `USOU_UTI`, Matriz de Confusão e interpretação via *Odds Ratios* (`cv=5`, `2025` selado).
+5. `notebooks/modelos/02_...` *(a criar)* — Árvore de Decisão, Floresta Aleatória e Gradient Boosting (`cv=5` e `GridSearchCV`).
+6. `notebooks/05_avaliacao_final_teste.ipynb` *(a criar)* — avaliação final **única** no conjunto de teste selado (`2025`).
 
 ---
 
@@ -112,7 +115,13 @@ pip install -r requirements.txt
 | :--- | :---: | :---: | :---: | :---: | :---: |
 | `DummyClassifier` (`most_frequent` — régua) | `0.0274 ± 0.0000` | `0.0908 ± 0.0001` | `0.0714 ± 0.0000` | `0.2369 ± 0.0001` | *Selado* |
 | `DummyClassifier` (`stratified` — referência) | `0.0707 ± 0.0033` | `0.1389 ± 0.0050` | `0.0705 ± 0.0032` | `0.1404 ± 0.0050` | *Selado* |
-| *Demais modelos (Etapa 04)* | — | — | — | — | *Selado* |
+| `Perceptron` (Aula 13 — referência linear) | `0.1144 ± 0.0167` | `0.1685 ± 0.0121` | `0.1459 ± 0.0296` | `0.2079 ± 0.0126` | *Selado* |
+| `SGDClassifier` (`loss="hinge"`) | `0.1420 ± 0.0154` | `0.2119 ± 0.0311` | `0.1699 ± 0.0188` | `0.2321 ± 0.0309` | *Selado* |
+| `LinearDiscriminantAnalysis` (`LDA`) | `0.1701 ± 0.0047` | `0.2701 ± 0.0061` | `0.2084 ± 0.0021` | `0.3280 ± 0.0076` | *Selado* |
+| `LinearSVC` (`C=10, cw="balanced"`) | `0.1779 ± 0.0096` | `0.2332 ± 0.0113` | `0.2375 ± 0.0131` | `0.2464 ± 0.0128` | *Selado* |
+| `LogisticRegression` (`C=1.0, cw=None, +USOU_UTI`) | `0.1634 ± 0.0058` | **`0.2784 ± 0.0048`** | `0.1999 ± 0.0030` | **`0.3477 ± 0.0049`** | *Selado* |
+| **`LogisticRegression` (`C=1.0, cw="balanced", +USOU_UTI`)** | **`0.1850 ± 0.0169`** | `0.2051 ± 0.0130` | **`0.2526 ± 0.0230`** | `0.2046 ± 0.0155` | *Selado* |
+| *Árvore de Decisão / Floresta Aleatória / Boosting (próximos)* | — | — | — | — | *Selado* |
 
 ---
 

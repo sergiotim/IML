@@ -97,7 +97,7 @@ Seguir a ordem de dependências da disciplina, sempre ajustada apenas no treino:
   - `01_consolidacao_e_split.ipynb`
   - `02_eda_treino.ipynb`
   - `03_preparacao_e_baseline.ipynb`
-  - `04_modelagem_validacao_cruzada.ipynb`
+  - `modelos/01_modelos_lineares.ipynb` *(e demais famílias em `modelos/`: Árvore de Decisão, Floresta Aleatória, Gradient Boosting — todos exclusivamente sobre o treino `2023–2024`)*
   - `05_avaliacao_final_teste.ipynb`
 - Não misturar EDA, tuning de hiperparâmetros e avaliação final no teste no mesmo notebook.
 
