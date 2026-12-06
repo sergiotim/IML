@@ -76,7 +76,8 @@ IML/
     └── modelos/                        # Exploração didática por família de modelos (exclusivo no treino)
         ├── 01_modelos_lineares.ipynb   # Benchmark 5 lineares, GridSearchCV, ablação USOU_UTI e Odds Ratios
         ├── 02_arvore_decisao.ipynb     # CART: sobreajuste (max_depth), pré/pós-poda, regras e Gini vs. Permutação
-        └── 03_metodos_de_conjunto.ipynb # Random Forest (OOB) vs. Boosting (AdaBoost/GB/HistGB, shrinkage) e ranking final CV
+        ├── 03_metodos_de_conjunto.ipynb # Random Forest (OOB) vs. Boosting (AdaBoost/GB/HistGB, shrinkage) e ranking final CV
+        └── 04_catboost_otimizacao_acuracia.ipynb # Modelo à escolha: CatBoost (One-Hot vs. Nativo, ablação EDA, SqrtBalanced)
 ```
 
 ---
@@ -106,7 +107,8 @@ pip install -r requirements.txt
 4. [`notebooks/modelos/01_modelos_lineares.ipynb`](./notebooks/modelos/01_modelos_lineares.ipynb) — comparativo teórico e empírico dos 5 modelos lineares do `ML 2026/2` (`LogisticRegression`, `LinearSVC`, `LDA`, `SGDClassifier`, `Perceptron`), `GridSearchCV` (`C`, `class_weight`), ablação `USOU_UTI`, Matriz de Confusão e interpretação via *Odds Ratios* (`cv=5`, `2025` selado).
 5. [`notebooks/modelos/02_arvore_decisao.ipynb`](./notebooks/modelos/02_arvore_decisao.ipynb) — Árvore de Decisão (CART) com `preprocessador_arvores` (`27` cols em unidades originais), diagnóstico de sobreajuste (`max_depth`), pré-poda (`GridSearchCV`) vs. pós-poda (`ccp_alpha`), Matriz de Confusão, regras legíveis para leigos e contraste Gini vs. Permutação (`cv=5`, `2025` selado).
 6. [`notebooks/modelos/03_metodos_de_conjunto.ipynb`](./notebooks/modelos/03_metodos_de_conjunto.ipynb) — comparativo entre **Floresta Aleatória** (curva `OOB` + `GridSearchCV`) e **Boosting** (`AdaBoost`, `GradientBoosting` clássico, curva de *shrinkage* `learning_rate × max_iter` e `HistGradientBoosting` com `GridSearchCV`), ranking consolidado das 4 famílias em `cv=5`, análise de erros, Gini vs. Permutação e congelamento do campeão (`2025` selado).
-7. `notebooks/05_avaliacao_final_teste.ipynb` *(próximo)* — avaliação final **única** no conjunto de teste selado (`2025`).
+7. [`notebooks/modelos/04_catboost_otimizacao_acuracia.ipynb`](./notebooks/modelos/04_catboost_otimizacao_acuracia.ipynb) — modelo à escolha (`CatBoostClassifier`) focado em máxima acurácia em um único algoritmo: teste `One-Hot` vs. categóricas nativas (`26` municípios), ablação de engenharia de atributos da EDA (`USOU_UTI`, `PROP_UTI`, `REGRA_FAT_UTI`, `OBITO_PRECOCE`, `FAIXA_ETARIA`), curva `staged_predict`, tuning em `cv=5` (`None` vs. `SqrtBalanced` vs. `Balanced`) e importância nativa vs. permutação (`2025` selado).
+8. `notebooks/05_avaliacao_final_teste.ipynb` *(próximo)* — avaliação final **única** no conjunto de teste selado (`2025`).
 
 ---
 
@@ -127,9 +129,12 @@ pip install -r requirements.txt
 | `DecisionTreeClassifier` (Pré-poda: `gini, d=8, leaf=15, cw=None`) | `0.2026 ± 0.0075` | `0.2905 ± 0.0098` | `0.2207 ± 0.0055` | `0.3459 ± 0.0078` | *Selado* |
 | `DecisionTreeClassifier` (Pós-poda: `gini, ccp_alpha=0.00027`) | `0.2075 ± 0.0051` | `0.2753` | — | `0.2928` | *Selado* |
 | `RandomForestClassifier` (`d=None, leaf=5, feat=0.5, cw=None`) | `0.2072 ± 0.0055` | `0.3048 ± 0.0094` | `0.2189 ± 0.0062` | `0.3573 ± 0.0106` | *Selado* |
-| `RandomForestClassifier` (`d=14, leaf=5, feat=sqrt, cw="balanced"`) | `0.2064 ± 0.0064` | `0.2191 ± 0.0099` | **`0.2582 ± 0.0047`** | `0.2165 ± 0.0074` | *Selado* |
-| `GradientBoostingClassifier` (`d=3, n=40, sub=0.8`) | `0.2088 ± 0.0081` | `0.3040 ± 0.0145` | `0.2242 ± 0.0069` | **`0.3610 ± 0.0157`** | *Selado* |
-| **`HistGradientBoostingClassifier` (`lr=0.08, d=5, l2=0, cw=None` — Campeão CV)** | **`0.2178 ± 0.0054`** | **`0.3054 ± 0.0094`** | `0.2254 ± 0.0037` | `0.3510 ± 0.0112` | *Selado* |
+| `RandomForestClassifier` (`d=14, leaf=5, feat=sqrt, cw="balanced"`) | `0.2064 ± 0.0064` | `0.2191 ± 0.0099` | `0.2582 ± 0.0047` | `0.2165 ± 0.0074` | *Selado* |
+| `GradientBoostingClassifier` (`d=3, n=40, sub=0.8`) | `0.2088 ± 0.0081` | `0.3040 ± 0.0145` | `0.2242 ± 0.0069` | `0.3610 ± 0.0157` | *Selado* |
+| `HistGradientBoostingClassifier` (`lr=0.08, d=5, l2=0, cw=None`) | `0.2178 ± 0.0054` | `0.3054 ± 0.0094` | `0.2254 ± 0.0037` | `0.3510 ± 0.0112` | *Selado* |
+| **`CatBoostClassifier` (`CB-5: onehot+FE, d=6, lr=0.04, l2=10, cw=None` — Campeão Acc)** | `0.2063 ± 0.0063` | `0.3098 ± 0.0115` | `0.2268 ± 0.0058` | **`0.3736 ± 0.0141`** | *Selado* |
+| **`CatBoostClassifier` (`CB-7: onehot+FE, d=5, lr=0.05, l2=5, cw="SqrtBalanced"` — Campeão F1)** | **`0.2282 ± 0.0115`** | **`0.3160 ± 0.0149`** | `0.2466 ± 0.0103` | `0.3547 ± 0.0170` | *Selado* |
+| `CatBoostClassifier` (`CB-9: onehot+FE, d=5, lr=0.05, l2=5, cw="Balanced"`) | `0.2155 ± 0.0150` | `0.2446 ± 0.0155` | **`0.2607 ± 0.0194`** | `0.2318 ± 0.0149` | *Selado* |
 
 ---
 
