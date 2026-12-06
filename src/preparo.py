@@ -1,0 +1,94 @@
+"""Funções usadas por mais de um notebook do projeto SIH-RD."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+RANDOM_STATE = 42
+UF = "TO"
+ANOS_TREINO = (2023, 2024)
+ANOS_TESTE = (2025,)
+
+RAIZ = Path(__file__).resolve().parents[1]
+DADOS_BRUTOS = RAIZ / "data" / "raw"
+DADOS_PROCESSADOS = RAIZ / "data" / "processed"
+FIGURAS = RAIZ / "figuras"
+
+# Textos livres de auditoria: não são usados e AUD_JUST tem bytes que não são UTF-8 válido.
+COLUNAS_TEXTO_LIVRE = ["AUD_JUST", "SIS_JUST"]
+
+COLUNAS_DATA = ["NASC", "DT_INTER", "DT_SAIDA"]
+COLUNAS_NUMERICAS = [
+    "ANO_CMPT", "MES_CMPT", "IDADE", "MORTE", "DIAS_PERM", "QT_DIARIAS",
+    "DIAR_ACOM", "NUM_FILHOS", "US_TOT",
+]
+PREFIXOS_NUMERICOS = ("VAL_", "UTI_")
+
+
+def caminho_bruto(ano, mes):
+    """Arquivo local de uma competência."""
+    return DADOS_BRUTOS / f"sih_rd_{UF}_{ano}_{mes:02d}.parquet"
+
+
+def carregar_bruto(anos):
+    """Junta os 12 meses de cada ano, ainda com todas as colunas em texto."""
+    meses = [
+        pq.read_table(caminho_bruto(ano, mes), partitioning=None)
+        .drop_columns(COLUNAS_TEXTO_LIVRE)
+        .to_pandas()
+        for ano in anos
+        for mes in range(1, 13)
+    ]
+    return pd.concat(meses, ignore_index=True)
+
+
+def idade_em_anos(idade, cod_idade):
+    """Converte IDADE para anos. COD_IDADE: 2 = dias, 3 = meses, 4 = anos, 5 = 100 + IDADE anos."""
+    return pd.Series(
+        np.select(
+            [cod_idade == "2", cod_idade == "3", cod_idade == "4", cod_idade == "5"],
+            [idade / 365.25, idade / 12, idade, 100 + idade],
+            default=np.nan,
+        ),
+        index=idade.index,
+    )
+
+
+def converter_tipos(df):
+    """Converte datas e números e cria IDADE_ANOS. Códigos (CID, CNES, ESPEC...) seguem como texto."""
+    df = df.copy()
+    for coluna in COLUNAS_DATA:
+        df[coluna] = pd.to_datetime(df[coluna], format="%Y%m%d")
+    numericas = COLUNAS_NUMERICAS + [c for c in df.columns if c.startswith(PREFIXOS_NUMERICOS)]
+    for coluna in numericas:
+        df[coluna] = pd.to_numeric(df[coluna])
+    df["IDADE_ANOS"] = idade_em_anos(df["IDADE"], df["COD_IDADE"])
+    return df
+
+
+def recortar_populacao(df, contar_obitos=False):
+    """Aplica os filtros de população e devolve (dados, contagem após cada filtro).
+
+    contar_obitos=True só pode ser usado no treino.
+    """
+    filtros = {
+        "sem longa permanência (IDENT 5)": lambda d: d["IDENT"] != "5",
+        "adultos (18+)": lambda d: d["IDADE_ANOS"] >= 18,
+        "sem leito obstétrico (ESPEC 02)": lambda d: d["ESPEC"] != "02",
+        # AIH aberta em nome de doador já falecido, depois do óbito; não é uma internação.
+        "sem doação de órgãos (PROC_SOLIC 0503 e 0504)": lambda d: ~d["PROC_SOLIC"].str.startswith(("0503", "0504")),
+    }
+
+    def contar(etapa, d):
+        linha = {"etapa": etapa, "linhas": len(d)}
+        if contar_obitos:
+            linha["obitos"] = int(d["MORTE"].sum())
+        return linha
+
+    contagem = [contar("todas as AIHs", df)]
+    for etapa, filtro in filtros.items():
+        df = df[filtro(df)]
+        contagem.append(contar(etapa, df))
+    return df.reset_index(drop=True), pd.DataFrame(contagem).set_index("etapa")
