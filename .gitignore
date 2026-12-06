@@ -1,0 +1,14 @@
+# Ambiente virtual Python
+.venv/
+venv/
+
+# Caches Python e Jupyter
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
