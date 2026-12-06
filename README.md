@@ -73,6 +73,7 @@ IML/
     ├── 01_consolidacao_e_split.ipynb   # Consolidação SIH-SUS (TO), auditoria e split temporal selado
     ├── 02_eda_treino.ipynb             # EDA didática completa exclusivamente sobre o treino (2023–2024)
     ├── 03_preparacao_e_baseline.ipynb  # Preparação (5 etapas + ColumnTransformer) e Linha de Base (CV 5-fold)
+    ├── 05_avaliacao_final_teste.ipynb  # Avaliação final única no conjunto de teste selado (2025, 3.821 óbitos)
     └── modelos/                        # Exploração didática por família de modelos (exclusivo no treino)
         ├── 01_modelos_lineares.ipynb   # Benchmark 5 lineares, GridSearchCV, ablação USOU_UTI e Odds Ratios
         ├── 02_arvore_decisao.ipynb     # CART: sobreajuste (max_depth), pré/pós-poda, regras e Gini vs. Permutação
@@ -108,33 +109,33 @@ pip install -r requirements.txt
 5. [`notebooks/modelos/02_arvore_decisao.ipynb`](./notebooks/modelos/02_arvore_decisao.ipynb) — Árvore de Decisão (CART) com `preprocessador_arvores` (`27` cols em unidades originais), diagnóstico de sobreajuste (`max_depth`), pré-poda (`GridSearchCV`) vs. pós-poda (`ccp_alpha`), Matriz de Confusão, regras legíveis para leigos e contraste Gini vs. Permutação (`cv=5`, `2025` selado).
 6. [`notebooks/modelos/03_metodos_de_conjunto.ipynb`](./notebooks/modelos/03_metodos_de_conjunto.ipynb) — comparativo entre **Floresta Aleatória** (curva `OOB` + `GridSearchCV`) e **Boosting** (`AdaBoost`, `GradientBoosting` clássico, curva de *shrinkage* `learning_rate × max_iter` e `HistGradientBoosting` com `GridSearchCV`), ranking consolidado das 4 famílias em `cv=5`, análise de erros, Gini vs. Permutação e congelamento do campeão (`2025` selado).
 7. [`notebooks/modelos/04_catboost_otimizacao_acuracia.ipynb`](./notebooks/modelos/04_catboost_otimizacao_acuracia.ipynb) — modelo à escolha (`CatBoostClassifier`) focado em máxima acurácia em um único algoritmo: teste `One-Hot` vs. categóricas nativas (`26` municípios), ablação de engenharia de atributos da EDA (`USOU_UTI`, `PROP_UTI`, `REGRA_FAT_UTI`, `OBITO_PRECOCE`, `FAIXA_ETARIA`), curva `staged_predict`, tuning em `cv=5` (`None` vs. `SqrtBalanced` vs. `Balanced`) e importância nativa vs. permutação (`2025` selado).
-8. `notebooks/05_avaliacao_final_teste.ipynb` *(próximo)* — avaliação final **única** no conjunto de teste selado (`2025`).
+8. [`notebooks/05_avaliacao_final_teste.ipynb`](./notebooks/05_avaliacao_final_teste.ipynb) — avaliação final **única** dos modelos congelados no conjunto de teste selado (**`2025`**, `3.821` óbitos), comparando CV (`2023–2024`) vs. Teste (`2025`) em Acurácia Top-1, Acurácia Top-3, `F1-Macro`, `F1-Weighted`, `Balanced Accuracy`, Matrizes de Confusão e estabilidade mensal (`Jan`–`Dez/2025`).
 
 ---
 
 ## 5. Resultados Principais
 
-> Resultados de validação cruzada (`StratifiedKFold`, `cv=5`) obtidos **exclusivamente sobre o treino (`2023–2024`, `14` classes)** — o conjunto de teste (`2025`) permanece selado até a Etapa 05.
+> Resultados de validação cruzada (`StratifiedKFold`, `cv=5`) obtidos **exclusivamente sobre o treino (`2023–2024`, `14` classes)** e avaliação final **única** dos modelos congelados no conjunto de teste temporal selado (**`2025`**, `3.821` óbitos — sem qualquer reajuste posterior).
 
-| Modelo | F1-Macro (CV) | F1-Weighted (CV) | Balanced Acc. (CV) | Acurácia (CV) | Teste Selado (2025) |
+| Modelo | F1-Macro (CV) | F1-Weighted (CV) | Balanced Acc. (CV) | Acurácia (CV) | Teste Selado `2025` (`Acc Top-1 \| Top-3 \| F1-Macro`) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `DummyClassifier` (`most_frequent` — régua) | `0.0274 ± 0.0000` | `0.0908 ± 0.0001` | `0.0714 ± 0.0000` | `0.2369 ± 0.0001` | *Selado* |
-| `DummyClassifier` (`stratified` — referência) | `0.0707 ± 0.0033` | `0.1389 ± 0.0050` | `0.0705 ± 0.0032` | `0.1404 ± 0.0050` | *Selado* |
-| `Perceptron` (Aula 13 — referência linear) | `0.1144 ± 0.0167` | `0.1685 ± 0.0121` | `0.1459 ± 0.0296` | `0.2079 ± 0.0126` | *Selado* |
-| `SGDClassifier` (`loss="hinge"`) | `0.1420 ± 0.0154` | `0.2119 ± 0.0311` | `0.1699 ± 0.0188` | `0.2321 ± 0.0309` | *Selado* |
-| `LinearDiscriminantAnalysis` (`LDA`) | `0.1701 ± 0.0047` | `0.2701 ± 0.0061` | `0.2084 ± 0.0021` | `0.3280 ± 0.0076` | *Selado* |
-| `LinearSVC` (`C=10, cw="balanced"`) | `0.1779 ± 0.0096` | `0.2332 ± 0.0113` | `0.2375 ± 0.0131` | `0.2464 ± 0.0128` | *Selado* |
-| `LogisticRegression` (`C=1.0, cw=None, +USOU_UTI`) | `0.1634 ± 0.0058` | `0.2784 ± 0.0048` | `0.1999 ± 0.0030` | **`0.3477 ± 0.0049`** | *Selado* |
-| `LogisticRegression` (`C=1.0, cw="balanced", +USOU_UTI`) | `0.1850 ± 0.0169` | `0.2051 ± 0.0130` | **`0.2526 ± 0.0230`** | `0.2046 ± 0.0155` | *Selado* |
-| `DecisionTreeClassifier` (Pré-poda: `gini, d=8, leaf=15, cw=None`) | `0.2026 ± 0.0075` | `0.2905 ± 0.0098` | `0.2207 ± 0.0055` | `0.3459 ± 0.0078` | *Selado* |
-| `DecisionTreeClassifier` (Pós-poda: `gini, ccp_alpha=0.00027`) | `0.2075 ± 0.0051` | `0.2753` | — | `0.2928` | *Selado* |
-| `RandomForestClassifier` (`d=None, leaf=5, feat=0.5, cw=None`) | `0.2072 ± 0.0055` | `0.3048 ± 0.0094` | `0.2189 ± 0.0062` | `0.3573 ± 0.0106` | *Selado* |
-| `RandomForestClassifier` (`d=14, leaf=5, feat=sqrt, cw="balanced"`) | `0.2064 ± 0.0064` | `0.2191 ± 0.0099` | `0.2582 ± 0.0047` | `0.2165 ± 0.0074` | *Selado* |
-| `GradientBoostingClassifier` (`d=3, n=40, sub=0.8`) | `0.2088 ± 0.0081` | `0.3040 ± 0.0145` | `0.2242 ± 0.0069` | `0.3610 ± 0.0157` | *Selado* |
-| `HistGradientBoostingClassifier` (`lr=0.08, d=5, l2=0, cw=None`) | `0.2178 ± 0.0054` | `0.3054 ± 0.0094` | `0.2254 ± 0.0037` | `0.3510 ± 0.0112` | *Selado* |
-| **`CatBoostClassifier` (`CB-5: onehot+FE, d=6, lr=0.04, l2=10, cw=None` — Campeão Acc)** | `0.2063 ± 0.0063` | `0.3098 ± 0.0115` | `0.2268 ± 0.0058` | **`0.3736 ± 0.0141`** | *Selado* |
-| **`CatBoostClassifier` (`CB-7: onehot+FE, d=5, lr=0.05, l2=5, cw="SqrtBalanced"` — Campeão F1)** | **`0.2282 ± 0.0115`** | **`0.3160 ± 0.0149`** | `0.2466 ± 0.0103` | `0.3547 ± 0.0170` | *Selado* |
-| `CatBoostClassifier` (`CB-9: onehot+FE, d=5, lr=0.05, l2=5, cw="Balanced"`) | `0.2155 ± 0.0150` | `0.2446 ± 0.0155` | **`0.2607 ± 0.0194`** | `0.2318 ± 0.0149` | *Selado* |
+| `DummyClassifier` (`most_frequent` — régua) | `0.0274 ± 0.0000` | `0.0908 ± 0.0001` | `0.0714 ± 0.0000` | `0.2369 ± 0.0001` | `21,72% \| 26,51% \| 0.0255` |
+| `DummyClassifier` (`stratified` — referência) | `0.0707 ± 0.0033` | `0.1389 ± 0.0050` | `0.0705 ± 0.0032` | `0.1404 ± 0.0050` | — |
+| `Perceptron` (Aula 13 — referência linear) | `0.1144 ± 0.0167` | `0.1685 ± 0.0121` | `0.1459 ± 0.0296` | `0.2079 ± 0.0126` | — |
+| `SGDClassifier` (`loss="hinge"`) | `0.1420 ± 0.0154` | `0.2119 ± 0.0311` | `0.1699 ± 0.0188` | `0.2321 ± 0.0309` | — |
+| `LinearDiscriminantAnalysis` (`LDA`) | `0.1701 ± 0.0047` | `0.2701 ± 0.0061` | `0.2084 ± 0.0021` | `0.3280 ± 0.0076` | — |
+| `LinearSVC` (`C=10, cw="balanced"`) | `0.1779 ± 0.0096` | `0.2332 ± 0.0113` | `0.2375 ± 0.0131` | `0.2464 ± 0.0128` | — |
+| `LogisticRegression` (`C=1.0, cw=None, +USOU_UTI`) | `0.1634 ± 0.0058` | `0.2784 ± 0.0048` | `0.1999 ± 0.0030` | `0.3477 ± 0.0049` | `34,28% \| 65,30% \| 0.1772` |
+| `LogisticRegression` (`C=1.0, cw="balanced", +USOU_UTI`) | `0.1850 ± 0.0169` | `0.2051 ± 0.0130` | `0.2526 ± 0.0230` | `0.2046 ± 0.0155` | `21,22% \| 47,24% \| 0.1967` |
+| `DecisionTreeClassifier` (Pré-poda: `gini, d=8, leaf=15, cw=None`) | `0.2026 ± 0.0075` | `0.2905 ± 0.0098` | `0.2207 ± 0.0055` | `0.3459 ± 0.0078` | `35,62% \| 63,47% \| 0.2019` |
+| `DecisionTreeClassifier` (Pós-poda: `gini, ccp_alpha=0.00027`) | `0.2075 ± 0.0051` | `0.2753` | — | `0.2928` | — |
+| `RandomForestClassifier` (`d=None, leaf=5, feat=0.5, cw=None`) | `0.2072 ± 0.0055` | `0.3048 ± 0.0094` | `0.2189 ± 0.0062` | `0.3573 ± 0.0106` | `35,65% \| 64,72% \| 0.2128` |
+| `RandomForestClassifier` (`d=14, leaf=5, feat=sqrt, cw="balanced"`) | `0.2064 ± 0.0064` | `0.2191 ± 0.0099` | `0.2582 ± 0.0047` | `0.2165 ± 0.0074` | — |
+| `GradientBoostingClassifier` (`d=3, n=40, sub=0.8`) | `0.2088 ± 0.0081` | `0.3040 ± 0.0145` | `0.2242 ± 0.0069` | `0.3610 ± 0.0157` | — |
+| `HistGradientBoostingClassifier` (`lr=0.08, d=5, l2=0, cw=None`) | `0.2178 ± 0.0054` | `0.3054 ± 0.0094` | `0.2254 ± 0.0037` | `0.3510 ± 0.0112` | `34,94% \| 64,70% \| 0.2152` |
+| **`CatBoostClassifier` (`CB-5: onehot+FE, d=6, lr=0.04, l2=10, cw=None` — Campeão Acc)** | `0.2063 ± 0.0063` | `0.3098 ± 0.0115` | `0.2268 ± 0.0058` | **`0.3736 ± 0.0141`** | **`36,77% \| 66,53%`** `\| 0.2146` |
+| **`CatBoostClassifier` (`CB-7: onehot+FE, d=5, lr=0.05, l2=5, cw="SqrtBalanced"` — Campeão F1)** | **`0.2282 ± 0.0115`** | **`0.3160 ± 0.0149`** | `0.2466 ± 0.0103` | `0.3547 ± 0.0170` | `34,94% \| 63,70% \|` **`0.2302`** |
+| `CatBoostClassifier` (`CB-9: onehot+FE, d=5, lr=0.05, l2=5, cw="Balanced"`) | `0.2155 ± 0.0150` | `0.2446 ± 0.0155` | **`0.2607 ± 0.0194`** | `0.2318 ± 0.0149` | — |
 
 ---
 
