@@ -66,7 +66,7 @@ IML/
 ├── AGENTS.md                         # Regras do repositório para agentes e colaboradores
 ├── DIARIO.md                         # Diário de bordo cronológico (1 linha por sessão)
 ├── README.md                         # Visão geral, dados e instruções de execução
-├── RELATORIO.md                      # Relatório técnico/científico consolidado (a redigir)
+├── RELATORIO.md                      # Relatório técnico/científico consolidado (completo)
 ├── dicionario_variaveis_sih_rd.md    # Dicionário das colunas SIH-SUS (ML 2026/2 + DATASUS + 113 cols)
 ├── requirements.txt                  # Dependências Python do projeto
 └── notebooks/                          # Notebooks 100% autocontidos (local e Google Colab)
