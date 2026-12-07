@@ -36,7 +36,7 @@ PR-AUC é a área sob a curva de precisão e recall; um modelo que não aprendeu
 **Windows (PowerShell)**
 
 ```powershell
-git clone -b feat/sih-rd-obito-hospitalar https://github.com/sergiotim/IML.git
+git clone https://github.com/sergiotim/IML.git
 cd IML
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
@@ -46,7 +46,7 @@ copy .env.example .env
 **Linux**
 
 ```bash
-git clone -b feat/sih-rd-obito-hospitalar https://github.com/sergiotim/IML.git
+git clone https://github.com/sergiotim/IML.git
 cd IML
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -81,7 +81,7 @@ Este caminho não foi testado. Crie um notebook novo no Colab e rode tudo nele, 
 Primeira célula:
 
 ```text
-!git clone -b feat/sih-rd-obito-hospitalar https://github.com/sergiotim/IML.git
+!git clone https://github.com/sergiotim/IML.git
 %cd IML/notebooks
 !pip install -q python-dotenv "scikit-learn==1.9.1"
 ```
@@ -125,5 +125,7 @@ IML/
 ## Integrantes
 
 Hugo, Sérgio e Weversson.
+
+A versão do Sérgio (@sergiotim), "Autópsia Reversa", usa a mesma base com outra pergunta e está na branch [`sergio-autopsia-reversa`](https://github.com/sergiotim/IML/tree/sergio-autopsia-reversa).
 
 O projeto anterior do grupo, com dados de acidentes da Polícia Rodoviária Federal (PRF), está na branch [`legado`](https://github.com/sergiotim/IML/tree/legado).
